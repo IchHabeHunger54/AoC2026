@@ -5,11 +5,8 @@ void main() throws IOException {
         .collect(Collectors.toMap(e -> e, _ -> 1, Integer::sum))
         .entrySet()
         .stream()
-        .sorted(Map.Entry.comparingByValue())
-        .map(Map.Entry::getKey)
-        .toList()
-        .reversed()
-        .stream()
+        .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
         .limit(3)
+        .map(Map.Entry::getKey)
         .reduce(1, (a, b) -> a * b));
 }
