@@ -11,15 +11,13 @@ void main() throws IOException {
             case 'v' -> 5;
             default -> throw new IllegalArgumentException();
         })
-        .<Integer>gather(Gatherer.of(
+        .<Integer>gather(Gatherer.ofSequential(
             () -> new AtomicInteger(0),
             (state, element, downstream) -> {
                 downstream.push(element == state.get() ? 6 : (element + 6 - state.get()) % 6);
                 state.set(element);
                 return true;
-            },
-            Gatherer.defaultCombiner(),
-            Gatherer.defaultFinisher()
+            }
         ))
         .mapToInt(e -> e)
         .sum());
