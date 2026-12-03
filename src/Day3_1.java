@@ -20,10 +20,12 @@ void main() throws IOException {
         .<Long>gather(Gatherer.ofSequential(
             HashSet::new,
             (state, element, downstream) -> {
-                downstream.push(IntStream.rangeClosed(1, Math.min(element.x, element.y))
-                    .filter(i -> state.contains(new Coord(element.x - i, element.y - i)) && state.contains(new Coord(element.x, element.y - i)) && state.contains(new Coord(element.x - i, element.y)))
-                    .count());
                 state.add(element);
+                downstream.push(IntStream.rangeClosed(1, Math.min(element.x, element.y))
+                    .filter(i -> state.contains(new Coord(element.x - i, element.y - i))
+                        && state.contains(new Coord(element.x, element.y - i))
+                        && state.contains(new Coord(element.x - i, element.y)))
+                    .count());
                 return true;
             }
         ))
