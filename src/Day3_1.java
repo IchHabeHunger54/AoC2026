@@ -1,4 +1,6 @@
 void main() throws IOException {
+    record Coord(int x, int y) {}
+
     System.out.println(Files.readAllLines(Path.of("input/day3.txt"))
         .stream()
         .map(String::chars)
@@ -27,24 +29,4 @@ void main() throws IOException {
         ))
         .mapToLong(e -> e)
         .sum());
-}
-
-static class Coord {
-    int x;
-    int y;
-
-    Coord(int x, int y) {
-        this.x = x;
-        this.y = y;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        return this == o || (o instanceof Coord coord && x == coord.x && y == coord.y);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(x, y);
-    }
 }
