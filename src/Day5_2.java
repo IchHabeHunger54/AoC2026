@@ -4,14 +4,14 @@ void main() throws IOException {
         .split(" "))
         .map(s -> s.substring(1, s.length() - 1))
         .toList();
-    Set<Long> results = new HashSet<>(Set.of(0L));
+    Set<Integer> results = new HashSet<>(Set.of(0));
     int previousSize = 0;
     while (results.size() > previousSize) {
         previousSize = results.size();
-        Set<Long> current = new HashSet<>();
-        for (long previous : results) {
+        Set<Integer> current = new HashSet<>();
+        for (int previous : results) {
             for (String in : input) {
-                long newValue = modify(previous, in);
+                int newValue = modify(previous, in);
                 if (newValue < 10000) {
                     current.add(newValue);
                 }
@@ -19,20 +19,20 @@ void main() throws IOException {
         }
         results.addAll(current);
     }
-    System.out.println(results.stream().mapToLong(e -> e).sum());
+    System.out.println(results.stream().mapToInt(e -> e).sum());
 }
 
-long modify(long value, String s) {
+int modify(int value, String s) {
     if (s.length() == 1) {
-        return value * 10 + Long.parseLong(s);
+        return value * 10 + Integer.parseInt(s);
     } else if (s.charAt(0) == '*') {
-        return value * Long.parseLong(s.substring(1));
+        return value * Integer.parseInt(s.substring(1));
     } else if (s.charAt(0) == '/') {
-        return value / Long.parseLong(s.substring(1));
+        return value / Integer.parseInt(s.substring(1));
     } else if (s.charAt(1) == '-' && s.charAt(2) == '>') {
-        return Long.parseLong(String.valueOf(value).replace(s.charAt(0), s.charAt(3)));
+        return Integer.parseInt(String.valueOf(value).replace(s.charAt(0), s.charAt(3)));
     } else if ("oct".equals(s)) {
-        return Long.parseLong(Long.toOctalString(value));
+        return Integer.parseInt(Integer.toOctalString(value));
     } else if ("bksp".equals(s)) {
         return value / 10;
     }
