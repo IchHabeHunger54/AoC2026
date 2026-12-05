@@ -8,33 +8,27 @@ void main() throws IOException {
     int previousSize = 0;
     while (results.size() > previousSize) {
         previousSize = results.size();
-        Set<Integer> current = new HashSet<>();
-        for (int previous : results) {
-            for (String in : input) {
-                int newValue = modify(previous, in);
-                if (newValue < 10000) {
-                    current.add(newValue);
-                }
-            }
-        }
-        results.addAll(current);
+        results.stream()
+            .map(value -> input.stream()
+                .map(op -> op.length() == 1
+                    ? Integer.valueOf(value * 10 + Integer.parseInt(op))
+                    : op.charAt(0) == '*'
+                    ? Integer.valueOf(value * Integer.parseInt(op.substring(1)))
+                    : op.charAt(0) == '/'
+                    ? Integer.valueOf(value / Integer.parseInt(op.substring(1)))
+                    : op.charAt(1) == '-' && op.charAt(2) == '>'
+                    ? Integer.valueOf(Integer.parseInt(String.valueOf(value).replace(op.charAt(0), op.charAt(3))))
+                    : "oct".equals(op)
+                    ? Integer.valueOf(Integer.parseInt(Integer.toOctalString(value)))
+                    : "bksp".equals(op)
+                    ? Integer.valueOf(value / 10)
+                    : value)
+                .filter(i -> i < 10000)
+                .toList())
+            .toList()
+            .forEach(results::addAll);
     }
-    System.out.println(results.stream().mapToInt(e -> e).sum());
-}
-
-int modify(int value, String s) {
-    if (s.length() == 1) {
-        return value * 10 + Integer.parseInt(s);
-    } else if (s.charAt(0) == '*') {
-        return value * Integer.parseInt(s.substring(1));
-    } else if (s.charAt(0) == '/') {
-        return value / Integer.parseInt(s.substring(1));
-    } else if (s.charAt(1) == '-' && s.charAt(2) == '>') {
-        return Integer.parseInt(String.valueOf(value).replace(s.charAt(0), s.charAt(3)));
-    } else if ("oct".equals(s)) {
-        return Integer.parseInt(Integer.toOctalString(value));
-    } else if ("bksp".equals(s)) {
-        return value / 10;
-    }
-    return value;
+    System.out.println(results.stream()
+        .mapToInt(e -> e)
+        .sum());
 }
