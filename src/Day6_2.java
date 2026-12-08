@@ -43,20 +43,23 @@ void main() throws IOException {
             IntStream.range(1, grid[y].length)
                 .forEach(x -> grid[y][x] = findNode(nodes.keySet(), nodes, visited, List.of(grid[y - 1][x], grid[y][x - 1])));
         });
-    List<UnaryOperator<int[][]>> operators = List.of(UnaryOperator.identity(),
-        a -> rotate(a, 1),
-        a -> rotate(a, 2),
-        a -> rotate(a, 3));
-    int[][] correctGrid;
-    for (UnaryOperator<int[][]> operator : operators) {
-        correctGrid = operator.apply(grid);
-        int[] pos1 = search(correctGrid, 1);
-        int[] pos2 = search(correctGrid, 2);
-        int[] pos3 = search(correctGrid, 3);
-        if (Arrays.equals(subtract(pos1, pos2), subtract(coord1, coord2))
-            && Arrays.equals(subtract(pos2, pos3), subtract(coord2, coord3))
-            && Arrays.equals(subtract(pos3, pos1), subtract(coord3, coord1))) break;
-    }
+    Stream.<UnaryOperator<int[][]>>concat(
+        IntStream.rangeClosed(0, 3)
+            .mapToObj(i -> a -> rotate(a, i)),
+        IntStream.rangeClosed(0, 3)
+            .mapToObj(i -> a -> mirror(rotate(a, i))))
+        .forEach(operator -> {
+            int[][] correctGrid = operator.apply(grid);
+            int[] pos1 = search(correctGrid, 1);
+            int[] pos2 = search(correctGrid, 2);
+            int[] pos3 = search(correctGrid, 3);
+            if (Arrays.equals(subtract(pos1, pos2), subtract(coord1, coord2))
+                && Arrays.equals(subtract(pos2, pos3), subtract(coord2, coord3))
+                && Arrays.equals(subtract(pos3, pos1), subtract(coord3, coord1))) {
+                int[] pos2026 = search(correctGrid, 2026);
+                System.out.println((pos2026[0] + coord1[0] - pos1[0]) + "," + (pos2026[1] + coord1[1] - pos1[1]));
+            }
+        });
 }
 
 static int findNode(Collection<Integer> collection, Map<Integer, Set<Integer>> nodes, Collection<Integer> visited, Collection<Integer> neighbors) {
@@ -81,11 +84,11 @@ static int[] search(int[][] array, int toFind) {
 
 static int[][] rotate(int[][] array, int times) {
     int[][] result = Arrays.copyOf(array, array.length);
+    int length = result.length - 1;
     IntStream.range(0, times)
-        .flatMap(_ -> IntStream.range(0, result.length / 2))
-        .forEach(i -> IntStream.range(i, result.length - 1 - i)
+        .flatMap(_ -> IntStream.range(0, array.length / 2))
+        .forEach(i -> IntStream.range(i, length - i)
             .forEach(j -> {
-                int length = result.length - 1;
                 int temp = result[i][j];
                 result[i][j] = result[j][length - i];
                 result[j][length - i] = result[length - i][length - j];
@@ -93,6 +96,14 @@ static int[][] rotate(int[][] array, int times) {
                 result[length - j][i] = temp;
             }));
     return result;
+}
+
+static int[][] mirror(int[][] array) {
+    return Arrays.stream(array)
+        .map(a -> IntStream.range(0, a.length)
+            .map(i -> a[a.length - 1 - i])
+            .toArray())
+        .toArray(int[][]::new);
 }
 
 static int[] subtract(int[] a, int[] b) {
