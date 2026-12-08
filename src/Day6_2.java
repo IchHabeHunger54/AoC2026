@@ -1,6 +1,8 @@
 void main() throws IOException {
-    int[][] coords = new int[][]{{47, 30}, {29, 59}, {56, 35}};
-    Set<int[]> pairs = new HashSet<>(Files.readAllLines(Path.of("input/day6.txt"))
+    int[] coord1 = new int[]{47, 30};
+    int[] coord2 = new int[]{29, 59};
+    int[] coord3 = new int[]{56, 35};
+    Set<int[]> pairs = Files.readAllLines(Path.of("input/day6.txt"))
         .stream()
         .map(s -> s.split("-"))
         .map(s -> Arrays.stream(s[1].split(","))
@@ -8,7 +10,7 @@ void main() throws IOException {
             .map(i -> new int[]{Math.min(Integer.parseInt(s[0]), i), Math.max(Integer.parseInt(s[0]), i)})
             .toArray(int[][]::new))
         .flatMap(Arrays::stream)
-        .toList());
+        .collect(Collectors.toSet());
     Map<Integer, Set<Integer>> nodes = pairs.stream()
         .flatMapToInt(Arrays::stream)
         .distinct()
@@ -41,15 +43,23 @@ void main() throws IOException {
             IntStream.range(1, grid[y].length)
                 .forEach(x -> grid[y][x] = findNode(nodes.keySet(), nodes, visited, List.of(grid[y - 1][x], grid[y][x - 1])));
         });
-    int[] pos1 = search(grid, 1);
-    int[] pos2 = search(grid, 2);
-    int[] pos3 = search(grid, 3);
-    System.out.println("Position of 1: " + pos1[0] + "/" + pos1[1]);
-    System.out.println("Position of 2: " + pos2[0] + "/" + pos2[1]);
-    System.out.println("Position of 3: " + pos3[0] + "/" + pos3[1]);
+    List<UnaryOperator<int[][]>> operators = List.of(UnaryOperator.identity(),
+        a -> rotate(a, 1),
+        a -> rotate(a, 2),
+        a -> rotate(a, 3));
+    int[][] correctGrid;
+    for (UnaryOperator<int[][]> operator : operators) {
+        correctGrid = operator.apply(grid);
+        int[] pos1 = search(correctGrid, 1);
+        int[] pos2 = search(correctGrid, 2);
+        int[] pos3 = search(correctGrid, 3);
+        if (Arrays.equals(subtract(pos1, pos2), subtract(coord1, coord2))
+            && Arrays.equals(subtract(pos2, pos3), subtract(coord2, coord3))
+            && Arrays.equals(subtract(pos3, pos1), subtract(coord3, coord1))) break;
+    }
 }
 
-int findNode(Collection<Integer> collection, Map<Integer, Set<Integer>> nodes, Collection<Integer> visited, Collection<Integer> neighbors) {
+static int findNode(Collection<Integer> collection, Map<Integer, Set<Integer>> nodes, Collection<Integer> visited, Collection<Integer> neighbors) {
     int result = collection.stream()
         .filter(e -> nodes.get(e).containsAll(neighbors))
         .filter(e -> !visited.contains(e))
@@ -59,7 +69,7 @@ int findNode(Collection<Integer> collection, Map<Integer, Set<Integer>> nodes, C
     return result;
 }
 
-int[] search(int[][] array, int toFind) {
+static int[] search(int[][] array, int toFind) {
     return IntStream.range(0, array.length)
         .mapToObj(y -> IntStream.range(0, array[y].length)
             .filter(x -> array[y][x] == toFind)
@@ -67,4 +77,24 @@ int[] search(int[][] array, int toFind) {
         .flatMap(Function.identity())
         .findFirst()
         .orElseThrow();
+}
+
+static int[][] rotate(int[][] array, int times) {
+    int[][] result = Arrays.copyOf(array, array.length);
+    IntStream.range(0, times)
+        .flatMap(_ -> IntStream.range(0, result.length / 2))
+        .forEach(i -> IntStream.range(i, result.length - 1 - i)
+            .forEach(j -> {
+                int length = result.length - 1;
+                int temp = result[i][j];
+                result[i][j] = result[j][length - i];
+                result[j][length - i] = result[length - i][length - j];
+                result[length - i][length - j] = result[length - j][i];
+                result[length - j][i] = temp;
+            }));
+    return result;
+}
+
+static int[] subtract(int[] a, int[] b) {
+    return new int[]{a[0] - b[0], a[1] - b[1]};
 }
