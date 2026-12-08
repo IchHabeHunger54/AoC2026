@@ -1,7 +1,5 @@
 void main() throws IOException {
-    int[] coord1 = new int[]{47, 30};
-    int[] coord2 = new int[]{29, 59};
-    int[] coord3 = new int[]{56, 35};
+    int[][] coords = new int[][]{{47, 30}, {29, 59}, {56, 35}};
     Set<int[]> pairs = Files.readAllLines(Path.of("input/day6.txt"))
         .stream()
         .map(s -> s.split("-"))
@@ -24,18 +22,17 @@ void main() throws IOException {
         .filter(e -> e.getValue().size() < 4)
         .map(Map.Entry::getKey)
         .collect(Collectors.toSet());
-    int first = outline.stream()
+    int corner = outline.stream()
         .filter(e -> nodes.get(e).size() == 2)
         .findFirst()
         .orElseThrow();
-    int second = first;
-    List<Integer> visited = new ArrayList<>(List.of(first));
+    List<Integer> visited = new ArrayList<>(List.of(corner));
     do {
-        second = findNode(outline, nodes, visited, List.of(second));
-    } while (nodes.get(second).size() > 2);
+        corner = findNode(outline, nodes, visited, List.of(corner));
+    } while (nodes.get(corner).size() > 2);
     int[][] grid = new int[(int) Math.sqrt(nodes.size())][(int) Math.sqrt(nodes.size())];
     grid[0] = visited.stream()
-        .mapToInt(e -> e)
+        .mapToInt(i -> i)
         .toArray();
     IntStream.range(1, grid.length)
         .forEach(y -> {
@@ -48,18 +45,14 @@ void main() throws IOException {
             .mapToObj(i -> a -> rotate(a, i)),
         IntStream.rangeClosed(0, 3)
             .mapToObj(i -> a -> mirror(rotate(a, i))))
-        .forEach(operator -> {
-            int[][] correctGrid = operator.apply(grid);
-            int[] pos1 = search(correctGrid, 1);
-            int[] pos2 = search(correctGrid, 2);
-            int[] pos3 = search(correctGrid, 3);
-            if (Arrays.equals(subtract(pos1, pos2), subtract(coord1, coord2))
-                && Arrays.equals(subtract(pos2, pos3), subtract(coord2, coord3))
-                && Arrays.equals(subtract(pos3, pos1), subtract(coord3, coord1))) {
-                int[] pos2026 = search(correctGrid, 2026);
-                System.out.println((pos2026[0] + coord1[0] - pos1[0]) + "," + (pos2026[1] + coord1[1] - pos1[1]));
-            }
-        });
+        .map(op -> op.apply(grid))
+        .map(array -> new int[][]{search(array, 1), search(array, 2), search(array, 3), search(array, 2026)})
+        .filter(p -> Arrays.equals(subtract(p[0], p[1]), subtract(coords[0], coords[1])))
+        .filter(p -> Arrays.equals(subtract(p[1], p[2]), subtract(coords[1], coords[2])))
+        .filter(p -> Arrays.equals(subtract(p[2], p[0]), subtract(coords[2], coords[0])))
+        .findFirst()
+        .map(pos -> (pos[3][0] + coords[0][0] - pos[0][0]) + "," + (pos[3][1] + coords[0][1] - pos[0][1]))
+        .ifPresent(System.out::println);
 }
 
 static int findNode(Collection<Integer> collection, Map<Integer, Set<Integer>> nodes, Collection<Integer> visited, Collection<Integer> neighbors) {
@@ -83,7 +76,9 @@ static int[] search(int[][] array, int toFind) {
 }
 
 static int[][] rotate(int[][] array, int times) {
-    int[][] result = Arrays.copyOf(array, array.length);
+    int[][] result = new int[array.length][array.length];
+    IntStream.range(0, array.length)
+        .forEach(y -> System.arraycopy(array[y], 0, result[y], 0, array.length));
     int length = result.length - 1;
     IntStream.range(0, times)
         .flatMap(_ -> IntStream.range(0, array.length / 2))
